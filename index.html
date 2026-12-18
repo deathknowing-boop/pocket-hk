@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>口袋香港 Pocket HK</title>
+<style>
+:root{--ink:#222030;--paper:#fffaf0;--sun:#ffd84a;--sea:#4a93b4;--red:#e9684b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9eef0;color:var(--ink);
+  font:17px/1.5 "PingFang SC","PingFang HK","Microsoft YaHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body.night{background:#0e1424}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;image-rendering:pixelated}
+#map:active{cursor:grabbing}
+.box{background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 14px;font-size:17px;font-weight:600;min-height:46px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.on{background:var(--sun)}
+#side{position:fixed;left:16px;top:16px;bottom:16px;width:340px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+#side>*{pointer-events:auto}
+#brand{padding:12px 16px}
+#brand h1{margin:0;font-size:30px;line-height:1.2;letter-spacing:1px}
+#brand h1 small{font-size:17px;font-weight:600;margin-left:8px;color:#5a5670}
+#clock{font-size:17px;margin-top:2px}
+#panel{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px}
+#q{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:3px solid var(--ink);background:#fff;outline:none}
+#q:focus{background:#fff6c8}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:16px;padding:4px 10px;border:2px solid var(--ink);background:#fff;min-height:36px}
+.chip.on{background:var(--ink);color:#fff}
+#list{flex:1;overflow:auto;margin:0 -12px -12px;border-top:3px solid var(--ink)}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:2px solid #e2dccb;background:none;padding:9px 14px}
+.row:hover{background:#fff1b8}.row.on{background:var(--sun)}
+.row b{display:block;font-size:18px}.row span{font-size:15px;color:#55516a}
+.empty{padding:14px;font-size:17px}
+#bPanel{display:none}
+#tools{position:fixed;right:16px;bottom:52px;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#tools .zoom{display:flex;gap:10px}
+#tools .zoom .btn{width:50px;font-size:24px;padding:0}
+#bar{position:fixed;right:16px;top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 400px)}
+#card{position:fixed;left:372px;bottom:16px;width:min(460px,calc(100vw - 388px));padding:14px 16px}
+#card h2{margin:0;font-size:24px;line-height:1.3}
+#cSub{font-size:15px;color:#55516a}
+#cNote{margin:8px 0 12px;font-size:17px}
+#card .acts{display:flex;gap:10px}
+#credit{position:fixed;right:16px;bottom:12px;font-size:14px;background:rgba(255,250,240,.9);padding:2px 8px;border:2px solid var(--ink)}
+#credit a{color:inherit}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e9eef0;font-size:24px;font-weight:700;padding:24px;text-align:center}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  #side{left:10px;right:10px;top:10px;bottom:auto;width:auto;max-height:calc(100vh - 20px)}
+  #brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+  #brand h1{font-size:28px}#brand h1 small{display:none}
+  #bPanel{display:block}
+  #panel{display:none;max-height:60vh}body.open #panel{display:flex}
+  #bar{top:auto;bottom:78px;left:10px;right:auto;max-width:60vw;justify-content:flex-start}
+  #bar .btn{font-size:16px;padding:6px 10px}
+  #tools{right:10px;bottom:78px}
+  #card{left:10px;right:10px;width:auto;bottom:236px}
+  #credit{right:10px;left:10px;text-align:center}
+}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="side">
+  <div id="brand" class="box">
+    <div><h1>口袋香港<small>Pocket HK</small></h1><div id="clock">香港 --:--</div></div>
+    <button id="bPanel" class="btn">地点</button>
+  </div>
+  <div id="panel" class="box">
+    <input id="q" type="search" placeholder="搜地点：码头、公园、街市…" autocomplete="off">
+    <div id="chips"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="bar">
+  <button id="bTour" class="btn">▶ 带我走走</button>
+  <button id="bSky" class="btn">天色：跟随香港</button>
+  <button id="bRain" class="btn">下雨：关</button>
+  <button id="bLang" class="btn">标签：中文</button>
+</div>
+
+<div id="tools">
+  <button id="bAll" class="btn">看全图</button>
+  <div class="zoom"><button id="bOut" class="btn" aria-label="缩小">−</button><button id="bIn" class="btn" aria-label="放大">+</button></div>
+</div>
+
+<div id="card" class="box" hidden>
+  <h2 id="cName"></h2><div id="cSub"></div><p id="cNote"></p>
+  <div class="acts"><button id="cFav" class="btn">♡ 收藏</button><button id="cClose" class="btn">关闭</button></div>
+</div>
+
+<div id="credit">地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者 · 天气：香港天文台</div>
+<div id="loading">正在铺开香港…</div>
+
+<script src="places.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
