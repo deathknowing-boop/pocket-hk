@@ -17,6 +17,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn{background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 14px;font-size:17px;font-weight:600;min-height:46px}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn.on{background:var(--sun)}
+.btn:disabled{opacity:.6;cursor:default}
 #side{position:fixed;left:16px;top:16px;bottom:16px;width:340px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
 #side>*{pointer-events:auto}
 #brand{padding:12px 16px}
@@ -54,8 +55,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   #brand h1{font-size:28px}#brand h1 small{display:none}
   #bPanel{display:block}
   #panel{display:none;max-height:60vh}body.open #panel{display:flex}
-  #bar{top:auto;bottom:78px;left:10px;right:auto;max-width:60vw;justify-content:flex-start}
-  #bar .btn{font-size:16px;padding:6px 10px}
+  #bar{top:auto;bottom:78px;left:10px;right:130px;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding:0 6px 6px 0}
+  #bar .btn{font-size:16px;padding:6px 10px;flex:none;white-space:nowrap}
   #tools{right:10px;bottom:78px}
   #card{left:10px;right:10px;width:auto;bottom:236px}
   #credit{right:10px;left:10px;text-align:center}
@@ -82,6 +83,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button id="bSky" class="btn">天色：跟随香港</button>
   <button id="bRain" class="btn">下雨：关</button>
   <button id="bLang" class="btn">标签：中文</button>
+  <button id="bMtr" class="btn">地铁：关</button>
+  <button id="bSound" class="btn">声音：关</button>
 </div>
 
 <div id="tools">
@@ -94,10 +97,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="acts"><button id="cFav" class="btn">♡ 收藏</button><button id="cClose" class="btn">关闭</button></div>
 </div>
 
-<div id="credit">地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者 · 天气：香港天文台</div>
+<div id="credit">地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者 · 地形：Mapzen Terrain Tiles · 天气：香港天文台</div>
 <div id="loading">正在铺开香港…</div>
 
 <script src="places.js"></script>
+<script src="core.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
