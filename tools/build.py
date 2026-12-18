@@ -265,6 +265,7 @@ LINES = {k: [] for k in ('pier', 'water', WALK, ROAD2, ROAD1, RUNWAY, RAIL)}   #
 APRON, PIERP, URBAN = [], [], []
 tram, peak, cable, ferry, runway = [], [], [], [], []
 BLD = []        # (id, tags, ring)
+PROADS = []     # 给行人走的小街
 VROADS = []     # 给车辆跑的主干道中心线
 ROADW = {'motorway': (14, ROAD1), 'trunk': (13, ROAD1), 'primary': (12, ROAD1), 'secondary': (10, ROAD1),
          'tertiary': (8, ROAD2), 'residential': (7, ROAD2), 'unclassified': (7, ROAD2), 'living_street': (6, ROAD2),
@@ -324,8 +325,10 @@ for i, t in enumerate(wtags):
         if lanes and cls != WALK:
             w = max(w, min(lanes, 8) * 3.3)
         LINES[cls].append((p, w, cls))
-        if hw in ('motorway', 'trunk', 'primary', 'secondary') and len(p) >= 2:
+        if hw in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary') and len(p) >= 2:
             VROADS.append(p)
+        elif hw in ('residential', 'unclassified', 'living_street', 'pedestrian') and len(p) >= 2:
+            PROADS.append(p)
     if t.get('man_made') in ('pier', 'breakwater', 'groyne') and not isring:
         LINES['pier'].append((p, 6, PIER))
     if t.get('waterway') in ('river', 'canal') and not hidden(t):
@@ -439,7 +442,16 @@ LMK = [('boc', r'^Bank of China Tower$'), ('ifc2', r'^(Two International Finance
        ('icc', r'^International Commerce Centre$'), ('hkcec', r'^Hong Kong Convention and Exhibition Centre'),
        ('cplaza', r'^Central Plaza$'), ('center', r'^The Cent(er|re)$'), ('hsbc', r'^HSBC (Main )?Building$|^HSBC Headquarters'),
        ('jardine', r'^Jardine House$'), ('peaktower', r'^(The )?Peak Tower$'), ('clock', r'Clock Tower'), ('buddha', r'Tian Tan Buddha|Big Buddha'),
-       ('lippo', r'^Lippo Centre')]
+       ('lippo', r'^Lippo Centre'), ('henderson', r'^The Henderson$'), ('hopewell', r'^Hopewell Centre$'), ('nina', r'^Nina Tower'),
+       ('cruise', r'^Kai Tak Cruise Terminal$'), ('mplus', r'^M\+$'), ('xiqu', r'^Xiqu Centre$'), ('culture', r'^Hong Kong Cultural Centre$'),
+       ('castle', r'^Castle of Magical Dreams$')]
+# 没有楼轮廓的地标（桥、烟囱、山头、球场……）：只给位置，造型在网页里用程序画
+PROC = {'tsingma': (25716, 23828, 206, 'Tsing Ma Bridge'), 'stonecutters': (30495, 21140, 298, 'Stonecutters Bridge'),
+        'tingkau': (26570, 25243, 194, 'Ting Kau Bridge'), 'lammaps': (29468, 9287, 210, 'Lamma Power Station'),
+        'lionhead': (37334, 24006, 60, 'Lion Rock'), 'oceantower': (35868, 10911, 76, 'Ocean Park Tower'),
+        'guanyin': (39531, 37636, 76, 'Tsz Shan Monastery Guanyin'), 'coliseum': (37060, 18380, 28, 'Hong Kong Coliseum'),
+        'ktstadium': (38641, 20703, 52, 'Kai Tak Stadium'), 'space': (36019, 17598, 21, 'Hong Kong Space Museum'),
+        'radar': (31062, 30588, 27, 'Tai Mo Shan Radar'), 'windmill': (30769, 10018, 70, 'Lamma Winds')}
 landmarks = {}
 for it in items:
     en = it['t'].get('name:en') or it['t'].get('name') or ''
@@ -528,6 +540,8 @@ for nid, la, lo, t in tnodes:
     if 'Tian Tan Buddha' in t.get('name:en', '') or '天壇大佛' in t.get('name', ''):
         x, y = ll(la, lo)
         LM['buddha'] = {'x': round(x, 1), 'y': round(y, 1), 'h': 34, 'r': [], 'n': 'Tian Tan Buddha'}
+for lid, (x_, y_, h_, n_) in PROC.items():
+    LM[lid] = {'x': x_, 'y': y_, 'h': h_, 'r': [], 'n': n_}
 json.dump(LM, open(os.path.join(DATA, 'landmarks.json'), 'w'), separators=(',', ':'))
 
 # 建成区遮罩（16 米/像素）：建筑、车行道、用地
@@ -727,17 +741,27 @@ for p in VROADS:
     if not (0 <= c[0] < W and 0 <= c[1] < H) or not at16(HK16, c[0], c[1]):
         continue
     vt.setdefault((int(c[0] // T), int(c[1] // T)), []).append((L, simplify(p, 1.5)))
+pt = {}
+for p in PROADS:
+    L = float(np.hypot(np.diff(p[:, 0]), np.diff(p[:, 1])).sum())
+    if L < 45:
+        continue
+    c = p[0]
+    if not (0 <= c[0] < W and 0 <= c[1] < H) or not at16(HK16, c[0], c[1]):
+        continue
+    pt.setdefault((int(c[0] // T), int(c[1] // T)), []).append((L, simplify(p, 1.5)))
 fineB = [0] * (NX * NY)
 tb = 0
 for ty in range(NY):
     for tx in range(NX):
         bl = ft.get((tx, ty), [])
-        rd = sorted(vt.get((tx, ty), []), key=lambda v: -v[0])[:60]
+        rd = sorted(vt.get((tx, ty), []), key=lambda v: -v[0])[:110]
+        pd = sorted(pt.get((tx, ty), []), key=lambda v: -v[0])[:420] if len(bl) > 120 else []
         if not bl and not rd:
             continue
         fineB[ty * NX + tx] = len(bl) or 1
         fn = os.path.join(DATA, 'f', '%d_%d.json' % (tx, ty))
-        json.dump({'b': bl, 'rd': [[round(float(v), 1) for v in p.ravel()] for L, p in rd]}, open(fn, 'w'), separators=(',', ':'))
+        json.dump({'b': bl, 'rd': [[round(float(v), 1) for v in p.ravel()] for L, p in rd], 'pd': [[round(float(v), 1) for v in p.ravel()] for L, p in pd]}, open(fn, 'w'), separators=(',', ':'))
         tb += os.path.getsize(fn)
 midB = []
 for ty in range(NY // 4):

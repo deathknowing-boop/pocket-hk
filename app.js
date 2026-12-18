@@ -12,7 +12,7 @@
   const ov = document.createElement('canvas'), oc = ov.getContext('2d');
   let cw = 0, ch = 0, dpr = 1, T = 0, manual = false;
   const view = { u: 0, v: 0, z: 1 };
-  const stat = { fps: 60, objs: 0, worker: 'starting', fine: 0, trams: 0, ferries: 0, planes: 0, cars: 0 };
+  const stat = { fps: 60, objs: 0, worker: 'starting', fine: 0, trams: 0, ferries: 0, planes: 0, cars: 0, peds: 0 };
   let UMIN = 0, UMAX = 1, VMIN = 0, VMAX = 1, ZMIN = 0.012, ZFIT = 0.02;
   let night = false, dusk = false, rain = false, skyMode = 'auto', rainMode = 'auto', liveRain = false, wxText = '';
   let lang = 'zh', mtrOn = false, sel = null, tour = null, fly = null, cat = 'all';
@@ -150,6 +150,7 @@
   const G = 96, gk = (gx, gy) => (gx + 2048) * 8192 + gy + 4096;
   let viewT = [], lastFine = -1, finePend = 0, stamp = 0;
   const TAXI = { r: [[206, 44, 40], [226, 226, 220]], g: [[72, 160, 96], [240, 240, 235]], b: [[74, 150, 208], [240, 240, 235]] };
+  const PEDC = ['#d8483e', '#2f6fb0', '#f0c23a', '#f4f1e8', '#3f8f5a', '#7a4fa0', '#2b3040', '#e98a3c', '#e879a8'];
   function prepTile(t) {
     if (t._g) return;
     const grid = t._g = new Map(), m = core.meta;
@@ -168,7 +169,19 @@
       for (let k = 0; k < n; k++) {
         const r = hash(id, k + 11), x = f[0], y = f[1];
         const tx = x < 22000 && y < 22000 ? TAXI.b : y > 24500 ? TAXI.g : TAXI.r;
-        veh.push({ p, off: hash(id, k) * p.len * 2, sp: 10 + hash(id, k + 5) * 5, kind: r < 0.42 ? 0 : r < 0.62 ? 1 : r < 0.8 ? 2 : 3, tx });
+        veh.push({ p, off: hash(id, k) * p.len * 2, sp: 10 + hash(id, k + 5) * 5, kind: r < 0.42 ? 0 : r < 0.6 ? 1 : r < 0.76 ? 2 : r < 0.89 ? 3 : 4, tx });
+      }
+    }
+    // 行人：只在楼密的片区，沿路两侧走
+    const ped = t._p = [];
+    const pr = t.b.length > 120 ? rd.concat(t.pd || []) : [];
+    for (let i = 0; i < pr.length; i++) {
+      const f = pr[i], small = i >= rd.length; if (!small && (Math.floor(f[0] / m.T) !== t.tx || Math.floor(f[1] / m.T) !== t.ty)) continue;
+      const p = mkPath(f); if (p.len < 40) continue;
+      const id = t.tx * 613 + t.ty * 271 + i, n = Math.min(12, Math.round(p.len / (small ? 30 : 38)));
+      for (let k = 0; k < n; k++) {
+        const a = hash(id, k + 31), b = hash(id, k + 47);
+        ped.push({ p, off: hash(id, k + 3) * p.len * 2, sp: 0.9 + a * 0.8, side: (b < 0.5 ? -1 : 1) * (small ? 2.2 + a * 1.6 : 5.5 + a * 2.5), c: PEDC[b * 97 % PEDC.length | 0], ph: a * 6 });
       }
     }
   }
@@ -223,7 +236,7 @@
   function carFn(v, xr, yr, dx, dy, h) {
     return (c, z, nt) => {
       if (v.kind === 0) { core.box(c, xr, yr, dx, dy, 4.8, 2, h, h + 1.0, v.tx[0], v.tx[0], z, nt); core.box(c, xr - dx * 0.3, yr - dy * 0.3, dx, dy, 2.6, 1.9, h + 1.0, h + 1.6, DARK, v.tx[1], z, nt); }
-      else if (v.kind === 3) { core.box(c, xr, yr, dx, dy, 7, 2.3, h, h + 2.7, [240, 232, 200], [60, 142, 84], z, nt); }
+      else if (v.kind >= 3) { core.box(c, xr, yr, dx, dy, 7, 2.3, h, h + 1.3, [240, 232, 200], [240, 232, 200], z, nt); core.box(c, xr, yr, dx, dy, 7, 2.3, h + 1.3, h + 2.0, DARK, DARK, z, nt); core.box(c, xr, yr, dx, dy, 7, 2.3, h + 2.0, h + 2.7, [240, 232, 200], v.kind === 3 ? [60, 142, 84] : [204, 52, 44], z, nt); }
       else {
         const col = v.kind === 1 ? [216, 54, 47] : [242, 194, 48];
         core.box(c, xr, yr, dx, dy, 11, 2.6, h, h + 1.9, col, col, z, nt);
@@ -239,6 +252,25 @@
       core.box(c, xr, yr, dx, dy, L, Wd, h + H * 0.45, h + H * 0.6, DARK, DARK, z, nt);
       core.box(c, xr, yr, dx, dy, L, Wd, h + H * 0.6, h + H, col, CREAM, z, nt);
       if (nt) { c.fillStyle = '#ffe9a8'; c.fillRect(xr * z - 1, (-yr * KV - (h + H * 0.5) * KH) * z - 1, 2.5, 2.5); }
+    };
+  }
+  function pedFn(v, xr, yr, h) {
+    return (c, z, nt) => {
+      const w = Math.max(1.5, 0.62 * z), H = 1.75 * KH * z, X = Math.round(xr * z - w / 2), Y = (-yr * KV - h * KH) * z;
+      const bob = Math.sin(T * 7 + v.ph) > 0 ? 0 : 0.5;
+      c.fillStyle = nt ? '#1d2233' : '#39404f'; c.fillRect(X, Math.round(Y - H * 0.42), w, Math.ceil(H * 0.42));
+      c.fillStyle = v.c; c.fillRect(X, Math.round(Y - H * 0.8 - bob), w, Math.ceil(H * 0.4));
+      c.fillStyle = nt ? '#c9a88c' : '#f0cfae'; c.fillRect(X, Math.round(Y - H - bob), w, Math.ceil(H * 0.22));
+    };
+  }
+  const tstops = [];
+  function stopFn(st) {
+    return (c, z, nt) => {
+      const { xr, yr, dx, dy, h } = st;
+      core.box(c, xr, yr, dx, dy, 14, 2.2, h, h + 0.35, [196, 190, 176], [214, 208, 194], z, nt);
+      for (const k of [-5.5, 0, 5.5]) core.box(c, xr + dx * k, yr + dy * k, dx, dy, 0.5, 0.5, h + 0.35, h + 2.9, [70, 84, 80], [70, 84, 80], z, nt);
+      core.box(c, xr, yr, dx, dy, 13, 2.4, h + 2.9, h + 3.3, [38, 96, 70], [52, 124, 88], z, nt);
+      if (nt) { c.fillStyle = '#ffe9a8'; c.fillRect(xr * z - 1, (-yr * KV - (h + 2.6) * KH) * z - 1, 2.5, 2); }
     };
   }
   function ferryFn(f, xr, yr, dx, dy) {
@@ -306,6 +338,23 @@
         if (put(r[0], r[1], h, 8, 5, carFn(v, r[0], r[1], d[0], d[1], h))) stat.cars++;
       }
     }
+    if (z >= FZ) for (const st of tstops) {                  // 电车站：绿顶候车亭
+      if (st.xr < VU0 - 12 || st.xr > VU1 + 12) continue;
+      put(st.xr, st.yr, st.h, 8, 4, stopFn(st));
+    }
+    if (z >= 1.4) {                                          // 行人：放得够近才出现
+      let n = 0;
+      for (const t of viewT) for (const v of t._p) {
+        const a = along(v.p, v.off + T * v.sp), x = a[0] - a[3] * v.side, y = a[1] + a[2] * v.side;
+        const r = core.rot(x, y), U = r[0], V = -r[1] * KV;
+        if (U < VU0 - 4 || U > VU1 + 4 || V < VV0 - 4 || V > VV1 + 60) continue;
+        const cl = core.clsFar(x, y); if (cl === core.SEA || cl === core.WATER || cl === core.FOG) continue;
+        const h = core.hAt(x, y); if (h > 60) continue;
+        if (put(r[0], r[1], h, 2, 2, pedFn(v, r[0], r[1], h))) n++;
+        if (n > 700) break;
+      }
+      stat.peds = n;
+    } else stat.peds = 0;
     if (z >= 0.35 && WHEEL) put(WHEEL.xr, WHEEL.yr, WHEEL.gz, 30, 62, wheelFn(WHEEL));
     objs.sort((a, b) => b.yr - a.yr);
     stat.objs = objs.length;
@@ -658,6 +707,15 @@
     // 渡轮、电车、山顶缆车、昂坪缆车、跑道
     lines.ferry.forEach((f, i) => { const p = mkPath(f.p); if (p.len < 300) return; const star = /尖沙咀/.test(f.n); ferries.push({ p, star, sp: star ? 14 : 22, off: hash(i, 5) * p.len * 2 }); });
     lines.tram.forEach((f, i) => { const p = mkPath(f); if (p.len < 140) return; for (let k = 0; k < Math.max(1, Math.round(p.len / 650)); k++) trams.push({ p, off: hash(i, k) * p.len * 2, sp: 9 + hash(i, k + 9) * 3, c: TC[hash(i, k + 3) * 6 | 0] }); });
+    lines.tram.forEach((f, i) => {
+      const p = mkPath(f); if (p.len < 300) return;
+      for (let d = 140 + hash(i, 77) * 120; d < p.len - 60; d += 330) {
+        const a = along(p, d), x = a[0] + a[3] * 3.4, y = a[1] - a[2] * 3.4;
+        if (tstops.some(q => Math.hypot(q.x - x, q.y - y) < 170)) continue;
+        const r = core.rot(x, y), dd = core.rot(a[2], a[3]);
+        tstops.push({ x, y, xr: r[0], yr: r[1], dx: dd[0], dy: dd[1], h: core.hAt(x, y) });
+      }
+    });
     lines.peak.forEach((f, i) => { const p = mkPath(f); if (p.len > 120) peaks.push({ p, off: i * 50, sp: 6, c: [138, 42, 42] }); });
     (lines.cable || []).forEach((f, i) => {
       const p = mkPath(f); if (p.len < 300) return; for (const q of p.P) q[3] = core.hAt(q[0], q[1]) + 38;

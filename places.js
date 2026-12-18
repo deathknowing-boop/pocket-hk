@@ -97,7 +97,20 @@ window.PLACES = [
   { id: 'repulse', zh: '淺水灣', en: 'Repulse Bay', cat: 'sea', lat: 22.2362, lon: 114.1958, h: 10, p: 2, note: '港岛南最有名的沙滩，背后那栋楼中间开了个大洞。' },
   { id: 'stanley', zh: '赤柱', en: 'Stanley', cat: 'st', lat: 22.2182, lon: 114.2125, h: 10, p: 1, note: '港岛最南边的小镇，有市集、海滨酒吧街，还有整栋搬过来的美利楼。' },
   { id: 'shek_o', zh: '石澳', en: 'Shek O', cat: 'sea', lat: 22.2292, lon: 114.2512, h: 10, p: 2, note: '港岛东南角的小村，彩色的小房子，沙滩后面是礁石。' },
-  { id: 'dragon', zh: '龍脊', en: 'Dragon’s Back', cat: 'green', lat: 22.2340, lon: 114.2416, h: 10, p: 2, note: '沿着山脊起伏的步道，两边都是海，走完下到大浪湾。' }
+  { id: 'dragon', zh: '龍脊', en: 'Dragon’s Back', cat: 'green', lat: 22.2340, lon: 114.2416, h: 10, p: 2, note: '沿着山脊起伏的步道，两边都是海，走完下到大浪湾。' },
+  { id: 'henderson', zh: 'The Henderson', en: 'The Henderson', cat: 'lm', lat: 22.2802, lon: 114.1621, h: 190, p: 3, note: '中环美利道上的新楼，玻璃幕墙是弯的，造型取自洋紫荆花苞。' },
+  { id: 'nina', zh: '如心廣場', en: 'Nina Tower', cat: 'lm', lat: 22.3687, lon: 114.1130, h: 318, p: 2, note: '荃湾海边 318 米的双塔，新界西最高的楼。' },
+  { id: 'mplus', zh: 'M+ 博物館', en: 'M+', cat: 'lm', lat: 22.3008, lon: 114.1591, h: 90, p: 2, note: '西九的视觉文化博物馆，倒 T 字形，朝海的一面整面都是屏幕，晚上会亮。' },
+  { id: 'xiqu', zh: '戲曲中心', en: 'Xiqu Centre', cat: 'lm', lat: 22.3022, lon: 114.1672, h: 45, p: 3, note: '西九文化区东头看粤剧的地方，外墙像拉开的幕布。' },
+  { id: 'coliseum', zh: '香港體育館（紅館）', en: 'Hong Kong Coliseum', cat: 'lm', lat: 22.3012, lon: 114.1820, h: 30, p: 2, note: '红磡的倒金字塔，在这里开演唱会是香港歌手的一个标志。' },
+  { id: 'space', zh: '香港太空館', en: 'Hong Kong Space Museum', cat: 'lm', lat: 22.2942, lon: 114.1719, h: 22, p: 3, note: '尖沙咀海旁的白色蛋形圆顶，里面是天象厅。' },
+  { id: 'ktstadium', zh: '啟德主場館', en: 'Kai Tak Stadium', cat: 'lm', lat: 22.3222, lon: 114.1973, h: 52, p: 2, note: '旧机场跑道北端的新体育园，五万座，顶盖可以开合。' },
+  { id: 'cruise', zh: '啟德郵輪碼頭', en: 'Kai Tak Cruise Terminal', cat: 'sea', lat: 22.3080, lon: 114.2111, h: 30, p: 3, note: '建在旧机场跑道尽头，楼顶是一座公园。' },
+  { id: 'stonecutters', zh: '昂船洲大橋', en: 'Stonecutters Bridge', cat: 'go', lat: 22.3262, lon: 114.1182, h: 300, p: 2, note: '跨过货柜码头的斜拉桥，两座独柱塔近三百米高。' },
+  { id: 'tingkau', zh: '汀九橋', en: 'Ting Kau Bridge', cat: 'go', lat: 22.3633, lon: 114.0801, h: 195, p: 3, note: '三座塔的斜拉桥，在青马大桥旁边跨过蓝巴勒海峡。' },
+  { id: 'lammaps', zh: '南丫發電廠', en: 'Lamma Power Station', cat: 'lm', lat: 22.2190, lon: 114.1082, h: 215, p: 3, note: '三根两百多米的红白烟囱，从港岛南边和船上老远就能看到。' },
+  { id: 'windmill', zh: '南丫風采發電站', en: 'Lamma Winds', cat: 'green', lat: 22.2256, lon: 114.1209, h: 75, p: 3, note: '南丫岛山上的一台风车，香港第一台商用风力发电机。' },
+  { id: 'guanyin', zh: '慈山寺觀音像', en: 'Tsz Shan Monastery Guanyin', cat: 'lm', lat: 22.4754, lon: 114.2060, h: 80, p: 2, note: '大埔八仙岭脚下的白色观音像，76 米高。' },
 ];
 // 「带我走走」的路线
 window.TOUR = ['pier7', 'ifc', 'wheel', 'hsbc', 'boc', 'lkf', 'taikwun', 'peak', 'hkpark', 'cplaza', 'hkcec', 'timessq', 'vpark', 'chunyeung', 'whampoa', 'hunghom', 'stars', 'clock', 'kpark', 'temple', 'ladies', 'wk', 'icc', 'lionrock', 'chilin', 'shatin', 'taimo', 'saikung', 'tsingma', 'disney', 'airport', 'buddha', 'taio', 'cheungchau', 'ocean', 'stanley'];
